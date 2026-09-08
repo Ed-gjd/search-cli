@@ -10,7 +10,6 @@
 from __future__ import annotations
 
 import json
-import sqlite3
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -18,6 +17,7 @@ from typing import List, Optional
 
 from platformdirs import user_data_dir
 
+from search_cli.db import connect
 from search_cli.models import SearchResponse
 
 # 优先当前目录 .search-cli/，其次 XDG 目录
@@ -64,7 +64,7 @@ class SearchHistory:
 
     def _init_db(self):
         self._db_path.parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(str(self._db_path)) as conn:
+        with connect(self._db_path) as conn:
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS search_history (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -84,7 +84,7 @@ class SearchHistory:
     def record(self, query: str, provider: str, response: Optional[SearchResponse] = None,
                elapsed_ms: int = 0, cost: float = 0.0):
         """记录一次搜索"""
-        with sqlite3.connect(str(self._db_path)) as conn:
+        with connect(self._db_path) as conn:
             conn.execute(
                 "INSERT INTO search_history (query, provider, result_count, elapsed_ms, timestamp, estimated_cost) "
                 "VALUES (?, ?, ?, ?, ?, ?)",
@@ -100,7 +100,7 @@ class SearchHistory:
 
     def recent(self, limit: int = 20) -> List[HistoryEntry]:
         """获取最近的历史"""
-        with sqlite3.connect(str(self._db_path)) as conn:
+        with connect(self._db_path) as conn:
             rows = conn.execute(
                 "SELECT id, query, provider, result_count, elapsed_ms, timestamp, estimated_cost "
                 "FROM search_history ORDER BY timestamp DESC LIMIT ?",
@@ -110,7 +110,7 @@ class SearchHistory:
 
     def get(self, history_id: int) -> Optional[HistoryEntry]:
         """按 ID 获取历史条目"""
-        with sqlite3.connect(str(self._db_path)) as conn:
+        with connect(self._db_path) as conn:
             row = conn.execute(
                 "SELECT id, query, provider, result_count, elapsed_ms, timestamp, estimated_cost "
                 "FROM search_history WHERE id = ?",
@@ -120,17 +120,17 @@ class SearchHistory:
 
     def clear(self):
         """清除所有历史"""
-        with sqlite3.connect(str(self._db_path)) as conn:
+        with connect(self._db_path) as conn:
             conn.execute("DELETE FROM search_history")
 
     def delete(self, history_id: int):
         """删除单条历史"""
-        with sqlite3.connect(str(self._db_path)) as conn:
+        with connect(self._db_path) as conn:
             conn.execute("DELETE FROM search_history WHERE id = ?", (history_id,))
 
     def search(self, keyword: str, limit: int = 20) -> List[HistoryEntry]:
         """按关键词搜索历史"""
-        with sqlite3.connect(str(self._db_path)) as conn:
+        with connect(self._db_path) as conn:
             rows = conn.execute(
                 "SELECT id, query, provider, result_count, elapsed_ms, timestamp, estimated_cost "
                 "FROM search_history WHERE query LIKE ? ORDER BY timestamp DESC LIMIT ?",
@@ -140,7 +140,7 @@ class SearchHistory:
 
     @property
     def count(self) -> int:
-        with sqlite3.connect(str(self._db_path)) as conn:
+        with connect(self._db_path) as conn:
             return conn.execute("SELECT COUNT(*) FROM search_history").fetchone()[0]
 
 

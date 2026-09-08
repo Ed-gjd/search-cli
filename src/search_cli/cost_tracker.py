@@ -9,7 +9,6 @@
 
 from __future__ import annotations
 
-import sqlite3
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,6 +16,7 @@ from typing import Dict, List, Optional
 
 from platformdirs import user_data_dir
 
+from search_cli.db import connect
 from search_cli.providers import get_provider_info
 
 # 优先当前目录 .search-cli/，其次 XDG 目录
@@ -100,7 +100,7 @@ class CostTracker:
 
     def _init_db(self):
         self._db_path.parent.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(str(self._db_path)) as conn:
+        with connect(self._db_path) as conn:
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS cost_records (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -123,7 +123,7 @@ class CostTracker:
         """记录一次费用"""
         if cost == 0:
             return  # 不记录免费查询
-        with sqlite3.connect(str(self._db_path)) as conn:
+        with connect(self._db_path) as conn:
             conn.execute(
                 "INSERT INTO cost_records (provider, query_count, estimated_cost, timestamp) "
                 "VALUES (?, ?, ?, ?)",
@@ -144,7 +144,7 @@ class CostTracker:
         else:
             end = time.mktime((year, month + 1, 1, 0, 0, 0, 0, 0, 0))
 
-        with sqlite3.connect(str(self._db_path)) as conn:
+        with connect(self._db_path) as conn:
             if group_by_provider:
                 rows = conn.execute(
                     "SELECT provider, SUM(query_count), SUM(estimated_cost) "
@@ -184,7 +184,7 @@ class CostTracker:
 
     def clear(self):
         """清除所有费用记录"""
-        with sqlite3.connect(str(self._db_path)) as conn:
+        with connect(self._db_path) as conn:
             conn.execute("DELETE FROM cost_records")
 
 
