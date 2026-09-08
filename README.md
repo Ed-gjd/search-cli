@@ -32,22 +32,89 @@ search "Rust 2026 edition 新特性"
 
 ---
 
-## 🚀 快速开始
+## 📦 安装
 
-### 免安装运行（推荐）
+### 环境要求
+
+- **Python ≥ 3.11**（必需）
+- `git`（仅源码安装时需要）
+
+### 方式一：免安装直接运行（推荐试用）
+
+不污染全局环境，适合先跑起来看看：
 
 ```bash
-# 在 search-cli 目录下
-source setup.sh
+cd search-cli
+source setup.sh        # 自动创建 .venv 并安装依赖，添加 search 别名
 search "关键词"
 ```
 
-### pip 安装
+或单次运行，不留别名：
+
+```bash
+./run.sh "关键词"
+```
+
+> 💡 方式一的 `search` 别名只在当前终端有效，持久化方法在脚本执行完后会提示（写入 `~/.bashrc`）。
+
+### 方式二：pip 安装
 
 ```bash
 pip install search-cli
 search "关键词"
 ```
+
+> ⏳ PyPI 包尚在发布流程中（见文末「路线图」），发布前请使用方式一或方式三。
+
+### 方式三：源码安装
+
+```bash
+git clone https://github.com/user/search-cli
+cd search-cli
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -e .
+```
+
+要参与开发（跑测试、lint），安装 dev 依赖：
+
+```bash
+pip install -e ".[dev]"
+```
+
+### Windows 说明
+
+`setup.sh` / `run.sh` 是 bash 脚本，Windows 原生终端请用方式二或方式三：
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -e .
+search "关键词"
+```
+
+也可以在 WSL / Git Bash 里使用方式一。
+
+### 验证安装
+
+```bash
+search --version     # 输出 search-cli v0.1.0
+search --help        # 查看全部命令
+search "hello"       # 零配置即可搜索（内置 demo 数据）
+```
+
+### 卸载
+
+```bash
+pip uninstall search-cli
+rm -rf .search-cli   # 如需一并清除本地数据（配置/历史/费用）
+```
+
+---
+
+## 🚀 快速开始
+
+> 安装方式（免安装 / pip / 源码）详见 [📦 安装](#-安装)。
 
 ### 第一次搜索
 
