@@ -50,7 +50,7 @@ console = Console()
 
 app = typer.Typer(
     name="search",
-    help="🔍 统一搜索入口 —— 终端里、Agent 里，一句话获取全球信息",
+    help="search-cli 统一搜索入口\n\n🔍 统一搜索入口 —— 终端里、Agent 里，一句话获取全球信息",
     no_args_is_help=True,
     add_completion=False,
     rich_markup_mode="rich",
