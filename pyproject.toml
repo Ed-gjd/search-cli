@@ -1,0 +1,61 @@
+[project]
+name = "search-cli"
+version = "0.1.0"
+description = "统一搜索入口 —— 终端里、Agent 里，一句话获取全球信息"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+keywords = ["search", "cli", "mcp", "claude-code", "web-search"]
+authors = [
+    { name = "search-cli contributors" },
+]
+
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Internet :: WWW/HTTP :: Indexing/Search",
+]
+
+dependencies = [
+    "httpx>=0.28",
+    "typer>=0.12",
+    "rich>=13.0",
+    "mcp>=1.0",
+    "platformdirs>=4.0",
+]
+
+[project.scripts]
+search = "search_cli.cli.app:main"
+search-mcp = "search_cli.mcp.server:server_main"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.5",
+]
+test = [
+    "pytest>=8.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/user/search-cli"
+Source = "https://github.com/user/search-cli"
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["search_cli*"]
+
+[tool.setuptools.package-data]
+search_cli = ["py.typed"]
+
+[tool.setuptools.dynamic]
+version = { attr = "search_cli.__version__" }

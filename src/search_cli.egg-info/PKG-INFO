@@ -1,0 +1,24 @@
+Metadata-Version: 2.4
+Name: search-cli
+Version: 0.1.0
+Summary: 统一搜索入口 —— 终端里、Agent 里，一句话获取全球信息
+Author: search-cli contributors
+License: MIT
+Project-URL: Homepage, https://github.com/user/search-cli
+Project-URL: Source, https://github.com/user/search-cli
+Keywords: search,cli,mcp,claude-code,web-search
+Classifier: Development Status :: 3 - Alpha
+Classifier: Environment :: Console
+Classifier: Intended Audience :: Developers
+Classifier: License :: OSI Approved :: MIT License
+Classifier: Operating System :: OS Independent
+Classifier: Programming Language :: Python :: 3.11
+Classifier: Programming Language :: Python :: 3.12
+Classifier: Topic :: Internet :: WWW/HTTP :: Indexing/Search
+Requires-Python: >=3.11
+Description-Content-Type: text/markdown
+Requires-Dist: httpx>=0.28
+Requires-Dist: typer>=0.12
+Requires-Dist: rich>=13.0
+Requires-Dist: mcp>=1.0
+Requires-Dist: platformdirs>=4.0
