@@ -39,9 +39,23 @@ from search_cli.providers import (
     get_provider_names,
     list_providers,
     recommend_provider,
+    route_candidates,
 )
 
 console = Console()
+
+
+def _usage_snapshot() -> tuple[dict, dict]:
+    """本月各 provider 已用次数 / 已花美元，喂给选路做额度判断。"""
+    spent: dict = {}
+    spent_usd: dict = {}
+    try:
+        for item in GLOBAL_COST_TRACKER.summary():
+            spent[item.provider] = item.query_count
+            spent_usd[item.provider] = item.estimated_cost
+    except Exception:
+        pass
+    return spent, spent_usd
 
 
 # ============================================================
@@ -128,7 +142,11 @@ def _execute_search(
 
         # 智能推荐 Provider
         if auto_provider:
-            provider = recommend_provider(query, language or "", region or "", cfg)
+            spent, spent_usd = _usage_snapshot()
+            provider = recommend_provider(
+                query, language or "", region or "", cfg,
+                spent=spent, spent_usd=spent_usd, fresh=bool(time_range),
+            )
             console.print(f"[dim]🤖 推荐使用: {PROVIDER_SCHEMAS.get(provider, {}).get('name', provider)}[/dim]")
 
         # 混合搜索
@@ -162,8 +180,9 @@ def _execute_search(
         start = time.monotonic()
         response = asyncio.run(_run_search(provider_name, req, cfg))
         elapsed = (time.monotonic() - start) * 1000
+        response.elapsed_ms = int(elapsed)
 
-        # 记录
+        # 记录（免费调用也记，否则算不出哪家额度快烧完）
         cost = estimate_cost(provider_name, 1)
         GLOBAL_HISTORY.record(query, provider_name, response, int(elapsed), cost)
         GLOBAL_COST_TRACKER.record(provider_name, 1, cost)
@@ -248,7 +267,10 @@ async def _run_search(provider_name: str, req: SearchRequest, cfg: Config) -> Se
     try:
         return await provider.search(req)
     except Exception as e:
-        fallbacks = cfg.fallback_providers
+        # 降级沿同一条路线走：中文题绝不退到 Querit（它没有中文索引）
+        fallbacks = route_candidates(req.query, req.language or "", req.region or "")
+        if provider_name not in fallbacks:
+            fallbacks = list(cfg.fallback_providers) + fallbacks
         if fallbacks:
             for fb_name in fallbacks:
                 if fb_name == provider_name:

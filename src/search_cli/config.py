@@ -37,6 +37,16 @@ PROVIDER_SCHEMAS: Dict[str, Dict[str, Any]] = {
             {"key": "api_key", "label": "API Key（可选，留空使用免费额度）", "optional": True},
         ],
     },
+    "exa": {
+        "name": "Exa",
+        "description": "自有索引 + 神经检索，每月 $10 免费信用，中文覆盖实测最好",
+        "url": "https://dashboard.exa.ai/api-keys",
+        "default_api_key": "",
+        "cost_per_1k": 12.0,
+        "fields": [
+            {"key": "api_key", "label": "API Key", "optional": True},
+        ],
+    },
     "querit": {
         "name": "Querit AI",
         "description": "AI 原生搜索，1000亿+网页，$4/千次请求，性价比最高",

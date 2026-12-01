@@ -47,16 +47,17 @@ class TestCostTracker:
         assert len(qs) == 1
         assert qs[0].query_count == 2
 
-    def test_free_query_not_recorded(self, tmp_path):
+    def test_free_query_recorded(self, tmp_path):
+        """免费调用也要记账 —— 额度有限，不记账就不知道哪家快烧完"""
         db = tmp_path / "test_cost.db"
         tracker = CostTracker(db)
 
         tracker.record("brave", 1, 0.0)
         summaries = tracker.summary()
-        # 如果没记录，query_count 应为 0
         bs = [s for s in summaries if s.provider == "brave"]
         assert len(bs) == 1
-        assert bs[0].query_count == 0
+        assert bs[0].query_count == 1
+        assert bs[0].estimated_cost == 0.0
 
     def test_clear(self, tmp_path):
         db = tmp_path / "test_cost.db"

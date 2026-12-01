@@ -12,6 +12,24 @@ from search_cli.providers.base import BaseSearchProvider
 
 DEFAULT_BASE_URL = "https://api.querit.ai/v1"
 
+# 官方 languages.include 只接受这八个值，没有 chinese —— 中文 query 一律不过滤
+_SUPPORTED_LANGS = {
+    "en": "english", "english": "english",
+    "ja": "japanese", "japanese": "japanese",
+    "ko": "korean", "korean": "korean",
+    "de": "german", "german": "german",
+    "fr": "french", "french": "french",
+    "es": "spanish", "spanish": "spanish",
+    "pt": "portuguese", "portuguese": "portuguese",
+    "ru": "russian", "russian": "russian",
+}
+
+
+def _querit_language(language: Optional[str]) -> Optional[str]:
+    if not language:
+        return None
+    return _SUPPORTED_LANGS.get(language.strip().lower())
+
 
 class QueritProvider(BaseSearchProvider):
     name = "querit"
@@ -40,24 +58,26 @@ class QueritProvider(BaseSearchProvider):
         payload: dict = {
             "query": req.query,
             "count": min(req.count, 50),
-            "offset": req.offset,
         }
 
-        if req.language:
-            payload["language"] = req.language
-        if req.region:
-            payload["region"] = req.region
-        if req.safe_search:
-            payload["safe_search"] = True
+        # 官方只认 filters 下的四个维度；语言枚举不含中文，中文 query 不要传过滤
         if req.time_range:
             payload.setdefault("filters", {})
             payload["filters"]["timeRange"] = {"date": req.time_range}
-        if req.sites_exclude:
+        lang = _querit_language(req.language)
+        if lang:
             payload.setdefault("filters", {})
-            payload["filters"]["sites"] = {"exclude": req.sites_exclude}
-        if req.sites_include:
+            payload["filters"]["languages"] = {"include": [lang]}
+        if req.sites_exclude or req.sites_include:
             payload.setdefault("filters", {})
-            payload["filters"]["sites"]["include"] = req.sites_include
+            sites = payload["filters"].setdefault("sites", {})
+            if req.sites_include:
+                sites["include"] = req.sites_include
+            if req.sites_exclude:
+                sites["exclude"] = req.sites_exclude
+        # 带时间范围时偏向新鲜结果，这是 Querit 唯一强过别家的场景
+        if req.time_range:
+            payload["rank"] = {"preference": "freshness"}
 
         async with httpx.AsyncClient(timeout=30.0) as client:
             response = await client.post(
@@ -81,6 +101,9 @@ class QueritProvider(BaseSearchProvider):
     def _parse_response(self, data: dict, req: SearchRequest) -> SearchResponse:
         results: List[SearchResult] = []
         raw_results = data.get("results", data.get("data", []))
+        # 真实响应是 {"results": {"result": [...]}}，不是平铺数组
+        if isinstance(raw_results, dict):
+            raw_results = raw_results.get("result", [])
 
         for item in raw_results:
             result = SearchResult(
@@ -89,7 +112,7 @@ class QueritProvider(BaseSearchProvider):
                 snippet=item.get("snippet", item.get("description", "")),
                 content=item.get("content", item.get("raw_content")),
                 score=item.get("score", item.get("relevance", 0.0)),
-                published=item.get("published_date", item.get("date", "")),
+                published=item.get("page_age") or item.get("published_date") or "",
                 source=item.get("source", "web"),
                 language=item.get("language", req.language or ""),
                 provider="querit",

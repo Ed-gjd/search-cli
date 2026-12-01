@@ -8,6 +8,7 @@ from search_cli.config import Config
 from search_cli.providers.base import BaseSearchProvider
 from search_cli.providers.brave import BraveProvider
 from search_cli.providers.demo import DemoProvider
+from search_cli.providers.exa import ExaProvider
 from search_cli.providers.querit import QueritProvider
 from search_cli.providers.tavily import TavilyProvider
 from search_cli.providers.serper import SerperProvider
@@ -62,32 +63,69 @@ def get_provider_info(name: str) -> Optional[dict]:
     }
 
 
+# 免费额度内的选路顺序（见 quota.py）。一家烧完自动换下一家，不到最后不碰 demo。
+FREE_ROUTES_ZH = ["exa", "tavily", "brave", "search1api", "querit", "demo"]
+FREE_ROUTES_FRESH = ["querit", "brave", "exa", "tavily", "demo"]
+FREE_ROUTES_ANSWER = ["tavily", "exa", "brave", "querit", "demo"]
+FREE_ROUTES_DEFAULT = ["brave", "exa", "tavily", "querit", "demo"]
+
+_FRESH_KW = ["最新", "今天", "本周", "这周", "刚刚", "实时",
+             "latest", "today", "this week", "breaking"]
+_ANSWER_KW = ["compare", "vs", "对比", "versus", "difference"]
+
+
+def _has_cjk(text: str) -> bool:
+    return any("一" <= ch <= "鿿" for ch in text)
+
+
+def route_candidates(query: str, language: str = "", region: str = "",
+                     fresh: bool = False) -> list[str]:
+    """返回该题应该在的降级顺序（选路和失败降级共用同一条）"""
+    q = query.lower()
+    zh = language.lower().startswith("zh") or region == "cn" or _has_cjk(query)
+    answerish = len(query) > 50 or any(k in q for k in _ANSWER_KW)
+    freshish = fresh or any(k in q for k in _FRESH_KW)
+
+    if zh:
+        return list(FREE_ROUTES_ZH)
+    if freshish:
+        return list(FREE_ROUTES_FRESH)
+    if answerish:
+        return list(FREE_ROUTES_ANSWER)
+    return list(FREE_ROUTES_DEFAULT)
+
+
 def recommend_provider(query: str, language: str = "", region: str = "",
-                       config: Optional[Config] = None) -> str:
-    """根据 query、语言和配置情况智能推荐最佳 Provider"""
-    # 没有配置任何 Key → 推荐 demo（零配置）
+                       config: Optional[Config] = None,
+                       spent: Optional[Dict[str, int]] = None,
+                       spent_usd: Optional[Dict[str, float]] = None,
+                       fresh: bool = False) -> str:
+    """按语言/意图/剩余额度选引擎。
+
+    中文 → Exa（实测唯一能打的中文覆盖）；英文时效 → Querit（400ms 级）；
+    长题/对比 → Tavily；其余 → Brave（5,000 次/月）。额度烧到 90% 自动下一家。
+    """
+    from search_cli.quota import has_quota
+
     if config is None:
         return "demo"
 
-    configured = config.configured_providers
-    has_real_provider = any(p != "demo" for p in configured) or bool(config.get_api_key("brave"))
+    configured = set(config.configured_providers)
+    route = route_candidates(query, language, region, fresh)
 
-    if not has_real_provider:
-        return "demo"  # 没配 Key → 用 demo
-
-    lang = language.lower()
-    if lang.startswith("zh") or region == "cn":
-        return "search1api" if "search1api" in configured else "demo"
-    if len(query) > 50 or any(kw in query.lower() for kw in
-                              ["compare", "vs", "对比", "versus", "difference"]):
-        return "tavily" if "tavily" in configured else "demo"
-    return "brave" if "brave" in configured else "demo"
+    for name in route:
+        if name == "demo":
+            return "demo"
+        if name in configured and has_quota(name, spent, spent_usd):
+            return name
+    return "demo"
 
 
 # ---- 自动注册所有内置 Provider ----
 for provider_cls in [
     BraveProvider,
     DemoProvider,
+    ExaProvider,
     QueritProvider,
     TavilyProvider,
     SerperProvider,

@@ -21,6 +21,18 @@ console = Console()
 
 
 PROVIDER_SETUP_GUIDE = {
+    "exa": {
+        "name": "Exa",
+        "url": "https://dashboard.exa.ai/api-keys",
+        "free": "每月 $10 信用（约 833 次）",
+        "steps": [
+            "1. 打开 https://dashboard.exa.ai/api-keys",
+            "2. 邮箱注册（不需要信用卡）",
+            "3. 复制 API Key",
+            "4. 运行: search config --set api_key=你的key --provider exa",
+        ],
+        "note": "中文覆盖实测最好 · $7/1k 搜索 + 摘要",
+    },
     "brave": {
         "name": "Brave Search",
         "url": "https://brave.com/search/api/",
@@ -127,17 +139,31 @@ def show_all_free_tiers():
     table.add_column("推荐指数")
     table.add_column("注册链接")
 
-    tiers = [
-        ("Wikipedia Demo", "无限制 🆓", "无需注册", "⭐⭐⭐⭐⭐", "—"),
-        ("Serper.dev", "2500 次", "最简单", "⭐⭐⭐⭐⭐", "serper.dev"),
-        ("Brave Search", "≈1000 次/月", "简单", "⭐⭐⭐⭐", "brave.com/search/api/"),
-        ("Querit AI", "1000 次", "简单", "⭐⭐⭐⭐", "querit.ai"),
-        ("Tavily", "1000 次/月", "简单", "⭐⭐⭐", "tavily.com"),
-        ("Search1API", "无", "简单", "⭐⭐", "search1api.com"),
-    ]
+    from search_cli.quota import FREE_CREDIT_USD, FREE_TIER
 
-    for name, free, difficulty, stars, url in tiers:
-        table.add_row(name, free, difficulty, stars, url)
+    # 额度数字唯一事实源是 quota.py，这里只负责“怎么用”的说明
+    roles = {
+        "exa": ("中文主力 / 语义检索", "简单", "⭐⭐⭐⭐⭐", "dashboard.exa.ai"),
+        "brave": ("英文泛搜 / Goggles 重排", "需代理", "⭐⭐⭐⭐", "brave.com/search/api"),
+        "tavily": ("答案 + 整页抽取", "简单", "⭐⭐⭐⭐", "tavily.com"),
+        "querit": ("英文时效（中文不支持）", "简单", "⭐⭐⭐", "querit.ai"),
+        "serper": ("Google 结果转售", "最简单", "⭐⭐⭐", "serper.dev"),
+        "search1api": ("中文源聚合", "简单", "⭐⭐", "search1api.com"),
+    }
+
+    table.add_row("Wikipedia Demo", "无限制 🆓", "无需注册", "⭐⭐⭐", "—")
+    for prov, limit in FREE_TIER.items():
+        role, difficulty, stars, url = roles.get(prov, ("—", "—", "⭐", prov))
+        if prov in FREE_CREDIT_USD:
+            free = f"${FREE_CREDIT_USD[prov]:.0f}/月（约 {limit} 次）"
+        elif limit > 0:
+            free = f"{limit} 次/月"
+        else:
+            free = "无"
+        table.add_row(prov.capitalize(), free, difficulty, stars, url)
 
     console.print(table)
-    console.print("\n[dim]💡 推荐先配 Serper.dev（2500 次免费，Google 登录即得）[/dim]")
+    console.print(
+        "\n[dim]💡 每月免费合计约 7,800 次：中文走 Exa，英文时效走 Querit，"
+        "长题/抽取走 Tavily，英文泛搜留 Brave。额度烧到 90% 自动换下一家。[/dim]"
+    )

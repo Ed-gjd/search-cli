@@ -157,13 +157,17 @@ class TestProviderRegistry:
 
         # 有配置时才能推荐真实 Provider
         cfg = Config()
+        cfg.set_provider_config("exa", {"api_key": "test"})
         cfg.set_provider_config("search1api", {"api_key": "test"})
         cfg.set_provider_config("tavily", {"api_key": "test"})
         cfg.set_provider_config("brave", {"api_key": "test"})
 
-        # 中文 → search1api
-        assert recommend_provider("测试", language="zh-CN", config=cfg) == "search1api"
-        assert recommend_provider("测试", region="cn", config=cfg) == "search1api"
+        # 中文 → exa（实测中文覆盖最好；search1api 降为末位备胎）
+        assert recommend_provider("测试", language="zh-CN", config=cfg) == "exa"
+        assert recommend_provider("测试", region="cn", config=cfg) == "exa"
+        # Exa 额度烧光 → 退到 tavily
+        assert recommend_provider("测试", language="zh-CN", config=cfg,
+                                  spent_usd={"exa": 9.5}) == "tavily"
         # 对比查询 → tavily
         assert recommend_provider("compare A vs B", config=cfg) == "tavily"
         # 默认 → brave

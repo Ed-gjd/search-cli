@@ -32,20 +32,15 @@ DB_PATH = DATA_DIR / "cost.db"
 # 各 Provider 的每千次费用（作为 fallback）
 PROVIDER_COST_MAP: Dict[str, float] = {
     "brave": 0.0,  # 免费额度内不收费
+    "exa": 12.0,   # $7/1k 搜索 + 摘要 ≈ $0.012/次
     "querit": 4.0,
     "tavily": 8.0,
     "serper": 1.0,
     "search1api": 1.2,
 }
 
-# 免费额度（每月）
-FREE_TIER: Dict[str, int] = {
-    "brave": 1000,     # ~$5 信用 ≈ 1000 次
-    "querit": 1000,    # 新用户赠送
-    "tavily": 1000,    # 免费层
-    "serper": 2500,    # 免费层
-    "search1api": 0,   # 无免费额度
-}
+# 免费额度（每月）—— 单一事实源在 quota.py，这里只做再导出
+from search_cli.quota import FREE_TIER  # noqa: E402
 
 
 def estimate_cost(provider: str, query_count: int) -> float:
@@ -120,9 +115,10 @@ class CostTracker:
             """)
 
     def record(self, provider: str, query_count: int = 1, cost: float = 0.0):
-        """记录一次费用"""
-        if cost == 0:
-            return  # 不记录免费查询
+        """记录一次调用。
+
+        免费调用也要记 —— 额度是有限的，不记账就没法知道哪家快烧完了。
+        """
         with connect(self._db_path) as conn:
             conn.execute(
                 "INSERT INTO cost_records (provider, query_count, estimated_cost, timestamp) "

@@ -129,6 +129,23 @@ search --json "Rust 2026"
 search "AI Agent 框架" --auto
 ```
 
+### 额度感知路由（`--auto` 的真实规则）
+
+| 题目类型 | 走哪家 | 理由 |
+|---|---|---|
+| 含中文 | Exa | 唯一有可用中文覆盖的一家 |
+| 英文时效（latest/today/带时间范围） | Querit | `took` 400ms，最快 |
+| 长题 / 对比 / 要答案 / 要正文 | Tavily | 自带 answer 与 extract |
+| 其余英文 | Brave | 5,000 次/月最抗烧 |
+
+每月免费合计约 **7,800 次**（Brave 5,000 + Exa 833 + Tavily 1,000 + Querit 1,000）。
+额度用到 90% 自动换下一家；失败降级沿同一条路线走，中文题不会退到 Querit。
+
+```bash
+search cost    # 本月各家已用次数 / 剩余额度
+search keys    # 四家免费额度对照
+```
+
 ---
 
 ## 🔑 一键配置（推荐）
